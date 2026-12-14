@@ -1,0 +1,190 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SMN Argentina",
+        "description": "Escribí el nombre de una localidad de Argentina, o dejá el campo vacío para usar la ubicación configurada en Home Assistant.",
+        "data": {
+          "query": "Localidad"
+        }
+      },
+      "pick": {
+        "title": "Elegí la localidad",
+        "description": "Se encontró más de una localidad con ese nombre.",
+        "data": {
+          "location_id": "Localidad"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar con el SMN.",
+      "token": "No se pudo obtener el acceso desde la web del SMN. Puede que la web haya cambiado o que esté bloqueando el pedido.",
+      "no_results": "No se encontró ninguna localidad con ese nombre.",
+      "unknown": "Error inesperado."
+    },
+    "abort": {
+      "already_configured": "Esa localidad ya está configurada."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperatura": {
+        "name": "Temperatura"
+      },
+      "sensacion_termica": {
+        "name": "Sensación térmica"
+      },
+      "humedad": {
+        "name": "Humedad"
+      },
+      "presion": {
+        "name": "Presión"
+      },
+      "viento": {
+        "name": "Velocidad del viento"
+      },
+      "direccion_viento": {
+        "name": "Dirección del viento"
+      },
+      "visibilidad": {
+        "name": "Visibilidad"
+      },
+      "estado": {
+        "name": "Estado del tiempo"
+      },
+      "hora_observacion": {
+        "name": "Hora de la observación"
+      },
+      "maxima_hoy": {
+        "name": "Máxima de hoy"
+      },
+      "minima_hoy": {
+        "name": "Mínima de hoy"
+      },
+      "prob_lluvia_hoy": {
+        "name": "Probabilidad de lluvia hoy"
+      },
+      "alerta_hoy": {
+        "name": "Alerta hoy",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_calor": {
+        "name": "Alerta por calor extremo",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_frio": {
+        "name": "Alerta por frío extremo",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "avisos_corto_plazo": {
+        "name": "Avisos a corto plazo"
+      },
+      "alerta_lluvia": {
+        "name": "Alerta por lluvia",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_viento": {
+        "name": "Alerta por viento",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_niebla": {
+        "name": "Alerta por niebla",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_tormenta": {
+        "name": "Alerta por tormenta",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_nevada": {
+        "name": "Alerta por nevada",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_ceniza_volcanica": {
+        "name": "Alerta por ceniza volcánica",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_polvo": {
+        "name": "Alerta por polvo",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_viento_zonda": {
+        "name": "Alerta por viento Zonda",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      },
+      "alerta_humo": {
+        "name": "Alerta por humo",
+        "state": {
+          "sin_alerta": "Sin alerta",
+          "advertencia": "Advertencia",
+          "amarilla": "Amarilla",
+          "naranja": "Naranja",
+          "roja": "Roja"
+        }
+      }
+    }
+  }
+}

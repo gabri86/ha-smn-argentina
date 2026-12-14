@@ -1,0 +1,76 @@
+# SMN Argentina para Home Assistant
+
+Integración no oficial que trae a Home Assistant el tiempo presente, el pronóstico y las alertas del **Servicio Meteorológico Nacional (SMN)** de Argentina, para cualquier localidad del país.
+
+> No está afiliada al SMN. Usa los mismos datos que muestra la web [smn.gob.ar](https://www.smn.gob.ar/). El SMN no publica una API documentada, así que si cambia su web la integración puede dejar de funcionar hasta que se actualice.
+
+## Qué incluye
+
+**Entidad de clima** (`weather.smn_<localidad>`)
+- Temperatura, humedad, presión, viento, dirección y visibilidad de la estación de referencia más cercana.
+- Pronóstico diario (máxima, mínima, condición, probabilidad de lluvia).
+- Pronóstico por franjas de 6 horas (madrugada, mañana, tarde y noche), que aparece como pronóstico "por hora".
+
+**Sensores**
+- Temperatura, sensación térmica, humedad, presión, velocidad y dirección del viento, visibilidad, estado del tiempo y hora de la observación.
+- Máxima y mínima de hoy, probabilidad de lluvia de hoy.
+- **Alerta hoy**: el nivel más alto del día (`sin_alerta`, `advertencia`, `amarilla`, `naranja`, `roja`). Los atributos traen los eventos de hoy y de los próximos días, con el nivel por franja.
+- **Alerta por calor extremo** y **por frío extremo** (`sin_alerta`, `amarilla`, `naranja`, `roja`).
+- **Avisos a corto plazo**: cantidad de avisos vigentes, con el detalle en los atributos.
+- Un sensor por tipo de evento (lluvia, viento, tormenta, nevada, niebla, viento Zonda, polvo, humo, ceniza volcánica). Vienen **deshabilitados**: activá los que te interesen.
+
+Los datos se actualizan cada 30 minutos.
+
+## Instalación
+
+### Con HACS (recomendado)
+1. En HACS, abrí el menú de los tres puntos → **Repositorios personalizados**.
+2. Pegá `https://github.com/gabri86/ha-smn-argentina` y elegí la categoría **Integración**.
+3. Buscá **SMN Argentina**, descargala y reiniciá Home Assistant.
+
+### Manual
+1. Copiá la carpeta `custom_components/smn_argentina` dentro de la carpeta `custom_components` de tu configuración de Home Assistant.
+2. Reiniciá Home Assistant.
+
+## Configuración
+
+1. **Ajustes → Dispositivos y servicios → Agregar integración → SMN Argentina**.
+2. Escribí el nombre de tu localidad (por ejemplo `San Rafael`), o dejá el campo vacío para usar la ubicación configurada en Home Assistant.
+3. Si hay varias localidades con ese nombre, elegí la tuya de la lista.
+
+Podés agregar la integración varias veces para seguir varias localidades.
+
+## Ejemplo de automatización
+
+Aviso al celular cuando hay alerta por viento Zonda (primero habilitá ese sensor):
+
+```yaml
+alias: Aviso de Zonda
+triggers:
+  - trigger: state
+    entity_id: sensor.smn_san_rafael_alerta_por_viento_zonda
+    to: [amarilla, naranja, roja]
+actions:
+  - action: notify.notify
+    data:
+      title: "Alerta por viento Zonda"
+      message: "El SMN emitió alerta {{ trigger.to_state.state }} para hoy."
+```
+
+## Cómo funciona
+
+La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Hace pocos pedidos (unos seis cada 30 minutos por localidad) para no cargar el servicio del SMN.
+
+## Problemas
+
+Si la integración no carga, activá el registro de depuración y abrí un issue con el log:
+
+```yaml
+logger:
+  logs:
+    custom_components.smn_argentina: debug
+```
+
+## Licencia
+
+MIT. Datos: © Servicio Meteorológico Nacional.

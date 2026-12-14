@@ -1,0 +1,3 @@
+{"area_id":3365,"reports":[],"updated":"2026-12-14T17:44:28-03:00","warnings":[
+{"date":"2026-12-14","max_level":1,"events":[{"id":37,"levels":{"afternoon":null,"early_morning":null,"morning":null,"night":1},"max_level":1},{"id":47,"levels":{"afternoon":null,"early_morning":null,"morning":null,"night":1},"max_level":1}]},
+{"date":"2026-12-15","max_level":3,"events":[{"id":37,"levels":{"afternoon":1,"early_morning":1,"morning":1,"night":1},"max_level":1},{"id":47,"levels":{"afternoon":3,"early_morning":1,"morning":2,"night":1},"max_level":3}]}]}

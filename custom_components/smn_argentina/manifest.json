@@ -1,0 +1,12 @@
+{
+  "domain": "smn_argentina",
+  "name": "SMN Argentina",
+  "codeowners": ["@gabri86"],
+  "config_flow": true,
+  "documentation": "https://github.com/gabri86/ha-smn-argentina",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/gabri86/ha-smn-argentina/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

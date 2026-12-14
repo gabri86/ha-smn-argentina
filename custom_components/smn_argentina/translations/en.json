@@ -1,0 +1,190 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SMN Argentina",
+        "description": "Type the name of a town in Argentina, or leave the field empty to use the location configured in Home Assistant.",
+        "data": {
+          "query": "Town"
+        }
+      },
+      "pick": {
+        "title": "Choose the town",
+        "description": "More than one town matches that name.",
+        "data": {
+          "location_id": "Town"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to SMN.",
+      "token": "Could not get access from the SMN website. The site may have changed or be blocking the request.",
+      "no_results": "No town found with that name.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "That town is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperatura": {
+        "name": "Temperature"
+      },
+      "sensacion_termica": {
+        "name": "Feels like"
+      },
+      "humedad": {
+        "name": "Humidity"
+      },
+      "presion": {
+        "name": "Pressure"
+      },
+      "viento": {
+        "name": "Wind speed"
+      },
+      "direccion_viento": {
+        "name": "Wind direction"
+      },
+      "visibilidad": {
+        "name": "Visibility"
+      },
+      "estado": {
+        "name": "Conditions"
+      },
+      "hora_observacion": {
+        "name": "Observation time"
+      },
+      "maxima_hoy": {
+        "name": "Today's high"
+      },
+      "minima_hoy": {
+        "name": "Today's low"
+      },
+      "prob_lluvia_hoy": {
+        "name": "Rain probability today"
+      },
+      "alerta_hoy": {
+        "name": "Alert today",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_calor": {
+        "name": "Extreme heat alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_frio": {
+        "name": "Extreme cold alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "avisos_corto_plazo": {
+        "name": "Short-term warnings"
+      },
+      "alerta_lluvia": {
+        "name": "Rain alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_viento": {
+        "name": "Wind alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_niebla": {
+        "name": "Fog alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_tormenta": {
+        "name": "Thunderstorm alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_nevada": {
+        "name": "Snowfall alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_ceniza_volcanica": {
+        "name": "Volcanic ash alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_polvo": {
+        "name": "Dust alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_viento_zonda": {
+        "name": "Zonda wind alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      },
+      "alerta_humo": {
+        "name": "Smoke alert",
+        "state": {
+          "sin_alerta": "No alert",
+          "advertencia": "Advisory",
+          "amarilla": "Yellow",
+          "naranja": "Orange",
+          "roja": "Red"
+        }
+      }
+    }
+  }
+}

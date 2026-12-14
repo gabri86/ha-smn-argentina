@@ -1,0 +1,10 @@
+{"updated":"2026-12-14T17:42:31-03:00","type":"location","location":{"id":9553,"name":"San Rafael","department":"San Rafael","province":"Mendoza","type":"Ciudad","coord":{"lat":-34.6076,"lon":-68.328}},
+"forecast":[
+{"date":"2026-12-14","temp_max":24,"temp_min":10,"humidity_max":69,"humidity_min":25,"early_morning":null,"morning":null,"afternoon":null,
+ "night":{"border":null,"feels_like":null,"gust_range":null,"humidity":32,"rain06h":0,"rain_prob_range":[0,0],"river":null,"temperature":21,"visibility":"Buena","weather":{"description":"Algo nublado","id":19},"wind":{"deg":112.5,"direction":"E","speed_range":[13,22]}}},
+{"date":"2026-12-15","temp_max":29,"temp_min":9,"humidity_max":60,"humidity_min":20,
+ "early_morning":{"gust_range":null,"humidity":50,"rain06h":0,"rain_prob_range":[0,0],"temperature":12,"weather":{"description":"Despejado","id":3},"wind":{"deg":135,"direction":"SE","speed_range":[7,12]}},
+ "morning":{"gust_range":null,"humidity":52,"rain06h":0,"rain_prob_range":[0,0],"temperature":9,"weather":{"description":"Despejado","id":3},"wind":{"deg":135,"direction":"SE","speed_range":[13,22]}},
+ "afternoon":{"gust_range":[42,50],"humidity":22,"rain06h":0.5,"rain_prob_range":[10,40],"temperature":28,"weather":{"description":"Tormentas aisladas","id":76},"wind":{"deg":0,"direction":"N","speed_range":[23,31]}},
+ "night":{"gust_range":null,"humidity":35,"rain06h":0,"rain_prob_range":[0,10],"temperature":20,"weather":{"description":"Mayormente nublado","id":37},"wind":{"deg":90,"direction":"E","speed_range":[13,22]}}}
+]}
