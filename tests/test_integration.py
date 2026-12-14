@@ -90,11 +90,11 @@ async def test_full_setup(hass: HomeAssistant, freezer) -> None:
             {"entity_id": "weather.smn_san_rafael", "type": "hourly"}, blocking=True, return_response=True)
         assert len(resp["weather.smn_san_rafael"]["forecast"]) == 5
 
-        alert = hass.states.get("sensor.smn_san_rafael_alert_today")
+        alert = hass.states.get("sensor.smn_san_rafael_alerta_hoy")
         print("alerta:", alert.state, json.dumps(dict(alert.attributes), ensure_ascii=False, default=str))
         assert alert.state == "amarilla"
-        assert hass.states.get("sensor.smn_san_rafael_extreme_cold_alert").state == "amarilla"
-        assert hass.states.get("sensor.smn_san_rafael_today_s_high").state == "29"
+        assert hass.states.get("sensor.smn_san_rafael_alerta_frio").state == "amarilla"
+        assert hass.states.get("sensor.smn_san_rafael_maxima_hoy").state == "29"
 
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:
@@ -107,3 +107,28 @@ async def test_token_error_in_flow(hass: HomeAssistant) -> None:
         r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"query": "Malargüe"})
     assert r["type"] is FlowResultType.FORM and r["errors"] == {"base": "token"}
+
+
+async def test_two_towns_same_name(hass: HomeAssistant) -> None:
+    """Dos 'San Rafael' (Mendoza y Córdoba) no deben pisarse."""
+    ps = _patches()
+    for p in ps:
+        p.start()
+    try:
+        for loc_id in ("9553", "6483"):
+            r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+            r = await hass.config_entries.flow.async_configure(r["flow_id"], {"query": "San Rafael"})
+            if loc_id == "6483":
+                SEARCH.append({"id": 6483, "name": "San Rafael", "department": "Río Primero", "province": "Córdoba"})
+                r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+                r = await hass.config_entries.flow.async_configure(r["flow_id"], {"query": "San Rafael"})
+            r = await hass.config_entries.flow.async_configure(r["flow_id"], {"location_id": loc_id})
+            assert r["type"] is FlowResultType.CREATE_ENTRY
+            await hass.async_block_till_done()
+        assert hass.states.get("weather.smn_san_rafael") is not None
+        assert hass.states.get("weather.smn_san_rafael_2") is not None
+        assert hass.states.get("sensor.smn_san_rafael_temperatura_2") is not None
+    finally:
+        SEARCH.pop() if len(SEARCH) > 2 else None
+        for p in ps:
+            p.stop()

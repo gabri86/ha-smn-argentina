@@ -40,7 +40,7 @@
       "presion": {
         "name": "Pressure"
       },
-      "viento": {
+      "velocidad_viento": {
         "name": "Wind speed"
       },
       "direccion_viento": {

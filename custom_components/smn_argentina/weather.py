@@ -46,7 +46,7 @@ class SMNWeather(SMNEntity, WeatherEntity):
     )
 
     def __init__(self, coordinator: SMNCoordinator) -> None:
-        super().__init__(coordinator, "weather")
+        super().__init__(coordinator, "weather", "weather")
 
     @property
     def _current(self) -> dict[str, Any]:

@@ -169,7 +169,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="wind_speed",
-        translation_key="viento",
+        translation_key="velocidad_viento",
         device_class=SensorDeviceClass.WIND_SPEED,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
@@ -281,7 +281,7 @@ class SMNSensor(SMNEntity, SensorEntity):
     entity_description: SMNSensorDescription
 
     def __init__(self, coordinator: SMNCoordinator, description: SMNSensorDescription) -> None:
-        super().__init__(coordinator, description.key)
+        super().__init__(coordinator, description.key, "sensor", description.translation_key)
         self.entity_description = description
 
     @property

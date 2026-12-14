@@ -48,13 +48,30 @@ Podés agregar la integración varias veces para seguir varias localidades.
 
 ## Ejemplo de automatización
 
+Los entity_id salen siempre en español, sin importar el idioma de tu Home Assistant. Para una localidad llamada San Rafael quedan así:
+
+| Entidad | entity_id |
+|---|---|
+| Clima y pronóstico | `weather.smn_san_rafael` |
+| Temperatura / sensación térmica | `sensor.smn_san_rafael_temperatura`, `sensor.smn_san_rafael_sensacion_termica` |
+| Humedad / presión / visibilidad | `sensor.smn_san_rafael_humedad`, `sensor.smn_san_rafael_presion`, `sensor.smn_san_rafael_visibilidad` |
+| Viento | `sensor.smn_san_rafael_velocidad_viento`, `sensor.smn_san_rafael_direccion_viento` |
+| Estado del tiempo | `sensor.smn_san_rafael_estado` |
+| Máxima / mínima / lluvia de hoy | `sensor.smn_san_rafael_maxima_hoy`, `sensor.smn_san_rafael_minima_hoy`, `sensor.smn_san_rafael_prob_lluvia_hoy` |
+| Alertas | `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
+| Alerta por evento (deshabilitados) | `sensor.smn_san_rafael_alerta_viento_zonda`, `..._alerta_tormenta`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
+
+Si agregás dos localidades con el mismo nombre (por ejemplo San Rafael de Mendoza y de Córdoba), la segunda lleva `_2` al final.
+
+La sensación térmica solo tiene valor cuando la estación del SMN la informa; el resto del tiempo aparece como "desconocido".
+
 Aviso al celular cuando hay alerta por viento Zonda (primero habilitá ese sensor):
 
 ```yaml
 alias: Aviso de Zonda
 triggers:
   - trigger: state
-    entity_id: sensor.smn_san_rafael_alerta_por_viento_zonda
+    entity_id: sensor.smn_san_rafael_alerta_viento_zonda
     to: [amarilla, naranja, roja]
 actions:
   - action: notify.notify
