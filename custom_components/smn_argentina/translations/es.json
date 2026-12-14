@@ -185,6 +185,15 @@
           "roja": "Roja"
         }
       }
+    },
+    "binary_sensor": {
+      "datos_actualizados": {
+        "name": "Datos actualizados",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
+      }
     }
   }
 }

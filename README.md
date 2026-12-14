@@ -21,6 +21,23 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 
 Los datos se actualizan cada 30 minutos.
 
+**Diagnóstico**
+- **Datos actualizados** (`binary_sensor.smn_<localidad>_datos_actualizados`): `Sí` cuando la última observación tiene menos de 2 horas y el SMN responde; `No` en cualquier otro caso. Sus atributos dicen la hora y la antigüedad de la última observación, cuándo se emitió el pronóstico, cuántas consultas seguidas fallaron y el último error.
+
+## Si el SMN no responde
+
+La integración no cambia a otra fuente: todos los datos son siempre del SMN. Si el SMN deja de responder, conserva los últimos datos buenos y los va ocultando a medida que envejecen, para no mostrar información vieja como si fuera actual:
+
+| Dato | Se muestra como "no disponible" cuando tiene más de |
+|---|---|
+| Alertas y avisos | 3 horas sin poder actualizarse |
+| Tiempo presente (temperatura, humedad, viento...) | 6 horas desde la observación |
+| Pronóstico | 36 horas desde que lo emitió el SMN |
+
+Las alertas son las primeras en ocultarse a propósito: un "sin alerta" viejo puede dar una falsa tranquilidad.
+
+Si querés un respaldo con otra fuente, podés agregar la integración Open-Meteo de Home Assistant y usar el sensor **Datos actualizados** para elegir entre una y otra en tus automatizaciones o tarjetas.
+
 ## Instalación
 
 ### Con el Marketplace (Home Assistant 2026.11 o posterior)
@@ -58,6 +75,7 @@ Los entity_id salen siempre en español, sin importar el idioma de tu Home Assis
 | Viento | `sensor.smn_san_rafael_velocidad_viento`, `sensor.smn_san_rafael_direccion_viento` |
 | Estado del tiempo | `sensor.smn_san_rafael_estado` |
 | Máxima / mínima / lluvia de hoy | `sensor.smn_san_rafael_maxima_hoy`, `sensor.smn_san_rafael_minima_hoy`, `sensor.smn_san_rafael_prob_lluvia_hoy` |
+| Diagnóstico | `binary_sensor.smn_san_rafael_datos_actualizados` |
 | Alertas | `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
 | Alerta por evento (deshabilitados) | `sensor.smn_san_rafael_alerta_viento_zonda`, `..._alerta_tormenta`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
 

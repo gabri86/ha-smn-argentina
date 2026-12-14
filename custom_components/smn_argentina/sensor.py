@@ -48,6 +48,18 @@ class SMNSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[SMNData], Any]
     attrs_fn: Callable[[SMNData], dict[str, Any] | None] | None = None
+    # Qué datos usa: decide si el sensor está disponible según su antigüedad.
+    kind: str = "current"
+
+
+_USABLE: dict[str, Callable[[SMNData], bool]] = {
+    "current": lambda d: d.current_usable(),
+    "forecast": lambda d: d.forecast_usable(),
+    "alerts": lambda d: d.alerts_usable("alerts"),
+    "short_term": lambda d: d.alerts_usable("short_term"),
+    "heat": lambda d: d.alerts_usable("heat"),
+    "cold": lambda d: d.alerts_usable("cold"),
+}
 
 
 def _w(data: SMNData) -> dict[str, Any]:
@@ -125,6 +137,7 @@ def _event_sensor(event_id: int) -> SMNSensorDescription:
 
     return SMNSensorDescription(
         key=f"alerta_{key}",
+        kind="alerts",
         translation_key=f"alerta_{key}",
         device_class=SensorDeviceClass.ENUM,
         options=list(ALERT_LEVELS.values()),
@@ -213,6 +226,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="temp_max_today",
+        kind="forecast",
         translation_key="maxima_hoy",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -220,6 +234,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="temp_min_today",
+        kind="forecast",
         translation_key="minima_hoy",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -227,12 +242,14 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="rain_probability_today",
+        kind="forecast",
         translation_key="prob_lluvia_hoy",
         native_unit_of_measurement=PERCENTAGE,
         value_fn=_today_rain_prob,
     ),
     SMNSensorDescription(
         key="alert_today",
+        kind="alerts",
         translation_key="alerta_hoy",
         device_class=SensorDeviceClass.ENUM,
         options=list(ALERT_LEVELS.values()),
@@ -241,6 +258,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="heat_alert",
+        kind="heat",
         translation_key="alerta_calor",
         device_class=SensorDeviceClass.ENUM,
         options=list(TEMPERATURE_ALERT_LEVELS.values()),
@@ -250,6 +268,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="cold_alert",
+        kind="cold",
         translation_key="alerta_frio",
         device_class=SensorDeviceClass.ENUM,
         options=list(TEMPERATURE_ALERT_LEVELS.values()),
@@ -259,6 +278,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
     ),
     SMNSensorDescription(
         key="short_term_warnings",
+        kind="short_term",
         translation_key="avisos_corto_plazo",
         value_fn=lambda d: len(d.short_term or []),
         attrs_fn=lambda d: {"avisos": d.short_term or []},
@@ -283,6 +303,15 @@ class SMNSensor(SMNEntity, SensorEntity):
     def __init__(self, coordinator: SMNCoordinator, description: SMNSensorDescription) -> None:
         super().__init__(coordinator, description.key, "sensor", description.translation_key)
         self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        data = self.coordinator.data
+        return (
+            super().available
+            and data is not None
+            and _USABLE[self.entity_description.kind](data)
+        )
 
     @property
     def native_value(self) -> Any:

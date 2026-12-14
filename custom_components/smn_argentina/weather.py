@@ -49,8 +49,21 @@ class SMNWeather(SMNEntity, WeatherEntity):
         super().__init__(coordinator, "weather", "weather")
 
     @property
+    def available(self) -> bool:
+        data = self.coordinator.data
+        return (
+            super().available
+            and data is not None
+            and (data.current_usable() or data.forecast_usable())
+        )
+
+    @property
     def _current(self) -> dict[str, Any]:
-        return (self.coordinator.data.weather if self.coordinator.data else None) or {}
+        """Tiempo presente, solo si no es demasiado viejo."""
+        data = self.coordinator.data
+        if data is None or not data.current_usable():
+            return {}
+        return data.weather or {}
 
     @property
     def condition(self) -> str | None:
@@ -87,12 +100,16 @@ class SMNWeather(SMNEntity, WeatherEntity):
 
     async def async_forecast_daily(self) -> list[Forecast] | None:
         data = self.coordinator.data
-        return build_daily_forecast(data.forecast if data else None)  # type: ignore[return-value]
+        if data is None or not data.forecast_usable():
+            return None
+        return build_daily_forecast(data.forecast)  # type: ignore[return-value]
 
     async def async_forecast_hourly(self) -> list[Forecast] | None:
         """Pronóstico en bloques de 6 horas (así lo publica el SMN)."""
         data = self.coordinator.data
-        entries = build_period_forecast(data.forecast if data else None)
+        if data is None or not data.forecast_usable():
+            return None
+        entries = build_period_forecast(data.forecast)
         for entry in entries:
             entry.pop("is_daytime", None)
         return entries  # type: ignore[return-value]

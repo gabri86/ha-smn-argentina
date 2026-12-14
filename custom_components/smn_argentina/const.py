@@ -16,6 +16,16 @@ CONF_PROVINCE: Final = "province"
 
 DEFAULT_SCAN_INTERVAL: Final = timedelta(minutes=30)
 
+# Antigüedad máxima de los datos.
+# Pasado STALE_AFTER, el sensor "Datos actualizados" pasa a "no".
+STALE_AFTER: Final = timedelta(hours=2)
+# Pasado este tiempo, el tiempo presente se muestra como no disponible.
+CURRENT_MAX_AGE: Final = timedelta(hours=6)
+# Las alertas viejas pueden dar una falsa tranquilidad: se ocultan antes.
+ALERTS_MAX_AGE: Final = timedelta(hours=3)
+# El SMN actualiza el pronóstico dos veces por día.
+FORECAST_MAX_AGE: Final = timedelta(hours=36)
+
 WEB_URL: Final = "https://www.smn.gob.ar/"
 API_URL: Final = "https://ws1.smn.gob.ar/v1"
 

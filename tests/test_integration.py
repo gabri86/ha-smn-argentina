@@ -48,6 +48,7 @@ def _patches():
 
 async def test_full_setup(hass: HomeAssistant, freezer) -> None:
     freezer.move_to("2026-12-15T15:00:00-03:00")
+    WEATHER["date"] = "2026-12-15T14:00:00-03:00"
     ps = _patches()
     for p in ps:
         p.start()
@@ -89,6 +90,11 @@ async def test_full_setup(hass: HomeAssistant, freezer) -> None:
         resp = await hass.services.async_call("weather", "get_forecasts",
             {"entity_id": "weather.smn_san_rafael", "type": "hourly"}, blocking=True, return_response=True)
         assert len(resp["weather.smn_san_rafael"]["forecast"]) == 5
+
+        fresh = hass.states.get("binary_sensor.smn_san_rafael_datos_actualizados")
+        print("datos actualizados:", fresh.state, dict(fresh.attributes))
+        assert fresh.state == "on"
+        assert fresh.attributes["antiguedad_observacion_min"] == 60
 
         alert = hass.states.get("sensor.smn_san_rafael_alerta_hoy")
         print("alerta:", alert.state, json.dumps(dict(alert.attributes), ensure_ascii=False, default=str))
@@ -132,3 +138,104 @@ async def test_two_towns_same_name(hass: HomeAssistant) -> None:
         SEARCH.pop() if len(SEARCH) > 2 else None
         for p in ps:
             p.stop()
+
+
+async def test_outage_and_stale_data(hass: HomeAssistant, freezer) -> None:
+    """Corte del SMN: se mantienen los datos, y se ocultan a medida que envejecen."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.smn_argentina.api import SMNConnectionError
+
+    freezer.move_to("2026-12-15T15:00:00-03:00")
+    WEATHER["date"] = "2026-12-15T15:00:00-03:00"
+    ps = _patches()
+    for p in ps:
+        p.start()
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"query": ""})
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    coordinator = entry.runtime_data
+    for p in ps:
+        p.stop()
+
+    fresh = "binary_sensor.smn_san_rafael_datos_actualizados"
+    temp = "sensor.smn_san_rafael_temperatura"
+    alert = "sensor.smn_san_rafael_alerta_hoy"
+    high = "sensor.smn_san_rafael_maxima_hoy"
+    weather = "weather.smn_san_rafael"
+    assert hass.states.get(fresh).state == "on"
+
+    async def fail(*args, **kwargs):
+        raise SMNConnectionError("sin respuesta")
+
+    methods = ["location", "weather", "forecast", "alerts", "short_term_warnings", "heat_alert", "cold_alert"]
+    outage = [patch(P + m, fail) for m in methods]
+    for p in outage:
+        p.start()
+    try:
+        async def at(hours: float) -> None:
+            freezer.move_to(dt_util.parse_datetime("2026-12-15T15:00:00-03:00") + __import__("datetime").timedelta(hours=hours))
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        # 30 min de corte: se mantienen los datos, pero el diagnóstico avisa.
+        await at(0.5)
+        assert hass.states.get(fresh).state == "off"
+        assert hass.states.get(fresh).attributes["fallas_seguidas"] == 1
+        assert "sin respuesta" in hass.states.get(fresh).attributes["ultimo_error"]
+        assert hass.states.get(temp).state == "25.1"
+        assert hass.states.get(alert).state == "amarilla"
+
+        # 3,5 h: las alertas ya no se muestran (podrían dar falsa tranquilidad).
+        await at(3.5)
+        assert hass.states.get(alert).state == "unavailable"
+        assert hass.states.get(temp).state == "25.1"
+
+        # 7 h: el tiempo presente tampoco; el pronóstico sigue.
+        await at(7)
+        assert hass.states.get(temp).state == "unavailable"
+        assert hass.states.get(high).state == "29"
+        w = hass.states.get(weather)
+        assert w.state == "unknown" and w.attributes.get("temperature") is None
+    finally:
+        for p in outage:
+            p.stop()
+
+    # Vuelve el SMN con una observación nueva.
+    WEATHER["date"] = "2026-12-15T22:00:00-03:00"
+    ps = _patches()
+    for p in ps:
+        p.start()
+    try:
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    finally:
+        for p in ps:
+            p.stop()
+    assert hass.states.get(fresh).state == "on"
+    assert hass.states.get(fresh).attributes["fallas_seguidas"] == 0
+    assert hass.states.get(temp).state == "25.1"
+    assert hass.states.get(alert).state == "amarilla"
+    assert hass.states.get(weather).state == "sunny" or hass.states.get(weather).state == "clear-night"
+
+
+async def test_old_observation_marks_stale(hass: HomeAssistant, freezer) -> None:
+    """El SMN responde, pero con una observación de hace 3 h."""
+    freezer.move_to("2026-12-15T15:00:00-03:00")
+    WEATHER["date"] = "2026-12-15T12:00:00-03:00"
+    ps = _patches()
+    for p in ps:
+        p.start()
+    try:
+        r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {"query": ""})
+        await hass.async_block_till_done()
+    finally:
+        for p in ps:
+            p.stop()
+    state = hass.states.get("binary_sensor.smn_san_rafael_datos_actualizados")
+    assert state.state == "off"
+    assert state.attributes["antiguedad_observacion_min"] == 180
+    assert state.attributes["fallas_seguidas"] == 0
+    assert hass.states.get("sensor.smn_san_rafael_temperatura").state == "25.1"
