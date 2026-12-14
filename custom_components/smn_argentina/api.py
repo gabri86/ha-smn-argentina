@@ -27,14 +27,32 @@ _TOKEN_RE = re.compile(
 )
 _TIMEOUT = aiohttp.ClientTimeout(total=30)
 _TOKEN_MARGIN = 300  # segundos antes del vencimiento en que se renueva
+_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+)
+# Encabezados de un navegador real: algunos filtros anti-bots miran que estén.
 _HEADERS_WEB = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+    "User-Agent": _USER_AGENT,
+    "Accept": (
+        "text/html,application/xhtml+xml,application/xml;q=0.9,"
+        "image/avif,image/webp,*/*;q=0.8"
     ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "es-AR,es;q=0.9",
+    "Accept-Language": "es-AR,es;q=0.9,en;q=0.8",
+    "Accept-Encoding": "gzip, deflate",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Sec-Ch-Ua": '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": '"Windows"',
 }
+_WEB_URLS = (WEB_URL, "https://smn.gob.ar/")
+_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
 
 class SMNError(Exception):
@@ -83,22 +101,42 @@ class SMNClient:
                 and self._token_exp - time.time() > _TOKEN_MARGIN
             ):
                 return self._token
-            _LOGGER.debug("Obteniendo un token nuevo de %s", WEB_URL)
-            try:
-                async with self._session.get(
-                    WEB_URL, headers=_HEADERS_WEB, timeout=_TIMEOUT
-                ) as resp:
-                    html = await resp.text()
-                    status = resp.status
-            except (aiohttp.ClientError, TimeoutError) as err:
-                raise SMNConnectionError(f"No se pudo abrir {WEB_URL}: {err}") from err
-            token = extract_token(html)
-            if token is None:
-                raise SMNTokenError(
-                    f"No se encontró el token en la web del SMN (HTTP {status}). "
-                    "Puede que la web haya cambiado o que Cloudflare esté "
-                    "bloqueando el pedido."
+            problems: list[str] = []
+            token: str | None = None
+            for url in _WEB_URLS:
+                _LOGGER.debug("Obteniendo un token nuevo de %s", url)
+                try:
+                    async with self._session.get(
+                        url, headers=_HEADERS_WEB, timeout=_TIMEOUT
+                    ) as resp:
+                        html = await resp.text(errors="replace")
+                        status = resp.status
+                        server = resp.headers.get("Server", "?")
+                        mitigated = resp.headers.get("cf-mitigated")
+                        ray = resp.headers.get("cf-ray")
+                except (aiohttp.ClientError, TimeoutError) as err:
+                    problems.append(f"{url}: error de conexión ({err!r})")
+                    continue
+                token = extract_token(html)
+                if token:
+                    break
+                title_match = _TITLE_RE.search(html)
+                title = title_match.group(1).strip()[:80] if title_match else "-"
+                detail = (
+                    f"{url}: HTTP {status}, server={server}, título={title!r}, "
+                    f"{len(html)} bytes"
                 )
+                if mitigated:
+                    detail += f", cf-mitigated={mitigated}"
+                if ray:
+                    detail += f", cf-ray={ray}"
+                problems.append(detail)
+            if token is None:
+                summary = " | ".join(problems)
+                _LOGGER.warning("No se pudo obtener el token del SMN: %s", summary)
+                if all("error de conexión" in p for p in problems):
+                    raise SMNConnectionError(summary)
+                raise SMNTokenError(summary)
             self._token = token
             self._token_exp = _token_expiry(token)
             return token
@@ -113,7 +151,9 @@ class SMNClient:
                     headers={
                         "Accept": "application/json",
                         "Authorization": f"JWT {token}",
-                        "User-Agent": _HEADERS_WEB["User-Agent"],
+                        "User-Agent": _USER_AGENT,
+                        "Origin": "https://www.smn.gob.ar",
+                        "Referer": WEB_URL,
                     },
                     timeout=_TIMEOUT,
                 ) as resp:

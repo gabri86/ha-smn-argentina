@@ -23,7 +23,13 @@ Los datos se actualizan cada 30 minutos.
 
 ## Instalación
 
-### Con HACS (recomendado)
+### Con el Marketplace (Home Assistant 2026.11 o posterior)
+1. Andá a **Ajustes → Marketplace**.
+2. Arriba a la derecha elegí **Add from link** (Agregar desde enlace).
+3. Pegá `https://github.com/gabri86/ha-smn-argentina`. Si te pregunta el tipo, elegí **Integración**.
+4. Abrí **SMN Argentina** e instalala. Si el Marketplace lo pide, reiniciá Home Assistant.
+
+### Con HACS (Home Assistant 2026.10 o anterior)
 1. En HACS, abrí el menú de los tres puntos → **Repositorios personalizados**.
 2. Pegá `https://github.com/gabri86/ha-smn-argentina` y elegí la categoría **Integración**.
 3. Buscá **SMN Argentina**, descargala y reiniciá Home Assistant.

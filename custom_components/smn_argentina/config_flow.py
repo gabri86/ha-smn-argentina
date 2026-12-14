@@ -69,9 +69,11 @@ class SMNConfigFlow(ConfigFlow, domain=DOMAIN):
                             "province": loc.get("province"),
                         }
                     ]
-            except SMNTokenError:
+            except SMNTokenError as err:
+                _LOGGER.warning("SMN: no se pudo obtener el token: %s", err)
                 errors["base"] = "token"
-            except SMNConnectionError:
+            except SMNConnectionError as err:
+                _LOGGER.warning("SMN: error de conexión: %s", err)
                 errors["base"] = "cannot_connect"
             except (SMNError, KeyError, TypeError, ValueError):
                 _LOGGER.exception("Error inesperado consultando el SMN")
