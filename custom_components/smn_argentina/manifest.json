@@ -1,7 +1,13 @@
 {
   "domain": "smn_argentina",
   "name": "SMN Argentina",
-  "codeowners": ["@gabri86"],
+  "categories": [
+    "weather_alerts.forecasts",
+    "weather_alerts.public_warnings"
+  ],
+  "codeowners": [
+    "@gabri86"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/gabri86/ha-smn-argentina",
   "integration_type": "service",
