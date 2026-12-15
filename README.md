@@ -19,7 +19,11 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 - **Avisos a corto plazo**: cantidad de avisos vigentes, con el detalle en los atributos.
 - Un sensor por tipo de evento (lluvia, viento, tormenta, nevada, niebla, viento Zonda, polvo, humo, ceniza volcánica). Vienen **deshabilitados**: activá los que te interesen.
 
-Los datos se actualizan cada 30 minutos.
+**Frecuencia de actualización**
+- Tiempo presente, alertas y avisos a corto plazo: cada **15 minutos** por defecto. Se puede cambiar entre 15 y 60 minutos desde **Ajustes → Dispositivos y servicios → SMN Argentina → Configurar**. El mínimo es de 15 minutos a propósito, para no cargar los servidores del SMN.
+- Pronóstico y alertas por calor y frío: una vez por hora, porque el SMN los actualiza pocas veces por día.
+
+A la noche el SMN deja de publicar la máxima y la mínima del día en curso. La integración recuerda las que publicó durante el día y las sigue mostrando hasta la medianoche (salvo que Home Assistant se haya reiniciado a la noche).
 
 **Diagnóstico**
 - **Datos actualizados** (`binary_sensor.smn_<localidad>_datos_actualizados`): `Sí` cuando la última observación tiene menos de 2 horas y el SMN responde; `No` en cualquier otro caso. Sus atributos dicen la hora y la antigüedad de la última observación, cuándo se emitió el pronóstico, cuántas consultas seguidas fallaron y el último error.
@@ -100,7 +104,7 @@ actions:
 
 ## Cómo funciona
 
-La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Hace pocos pedidos (unos seis cada 30 minutos por localidad) para no cargar el servicio del SMN.
+La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Hace pocos pedidos (tres cada 15 minutos y otros tres por hora, por localidad) para no cargar el servicio del SMN.
 
 ## Problemas
 

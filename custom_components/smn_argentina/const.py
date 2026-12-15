@@ -14,7 +14,18 @@ CONF_LOCATION_NAME: Final = "location_name"
 CONF_DEPARTMENT: Final = "department"
 CONF_PROVINCE: Final = "province"
 
-DEFAULT_SCAN_INTERVAL: Final = timedelta(minutes=30)
+# Cada cuánto se consulta el tiempo presente, las alertas y los avisos a corto
+# plazo. Configurable desde las opciones de la integración. El mínimo es de
+# 15 minutos para no cargar los servidores del SMN.
+CONF_SCAN_INTERVAL: Final = "scan_interval"
+DEFAULT_SCAN_MINUTES: Final = 15
+MIN_SCAN_MINUTES: Final = 15
+MAX_SCAN_MINUTES: Final = 60
+DEFAULT_SCAN_INTERVAL: Final = timedelta(minutes=DEFAULT_SCAN_MINUTES)
+
+# El pronóstico y las alertas por calor y frío cambian pocas veces por día:
+# se consultan como mucho una vez por hora.
+SLOW_INTERVAL: Final = timedelta(hours=1)
 
 # Antigüedad máxima de los datos.
 # Pasado STALE_AFTER, el sensor "Datos actualizados" pasa a "no".

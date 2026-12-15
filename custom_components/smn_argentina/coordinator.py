@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -17,16 +18,35 @@ from .api import SMNClient, SMNError
 from .const import (
     ALERTS_MAX_AGE,
     CONF_LOCATION_ID,
+    CONF_SCAN_INTERVAL,
     CURRENT_MAX_AGE,
-    DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SCAN_MINUTES,
     DOMAIN,
     FORECAST_MAX_AGE,
+    MAX_SCAN_MINUTES,
+    MIN_SCAN_MINUTES,
+    SLOW_INTERVAL,
     STALE_AFTER,
 )
+from .parsing import ARG_TZ
 
 _LOGGER = logging.getLogger(__name__)
 
 PARTS = ("weather", "forecast", "alerts", "short_term", "heat", "cold")
+# Partes que cambian pocas veces por día y se consultan cada SLOW_INTERVAL.
+SLOW_PARTS = ("forecast", "heat", "cold")
+# Margen para que una consulta "cada hora" no se saltee un ciclo por segundos.
+_SLOW_MARGIN = timedelta(minutes=2)
+
+
+def scan_minutes(entry: ConfigEntry) -> int:
+    """Intervalo configurado, dentro de los límites permitidos."""
+    value = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_MINUTES)
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        value = DEFAULT_SCAN_MINUTES
+    return max(MIN_SCAN_MINUTES, min(MAX_SCAN_MINUTES, value))
 
 
 @dataclass
@@ -115,7 +135,7 @@ class SMNCoordinator(DataUpdateCoordinator[SMNData]):
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN}_{entry.data[CONF_LOCATION_ID]}",
-            update_interval=DEFAULT_SCAN_INTERVAL,
+            update_interval=timedelta(minutes=scan_minutes(entry)),
         )
         self.client = client
         self.location_id: int = int(entry.data[CONF_LOCATION_ID])
@@ -124,6 +144,35 @@ class SMNCoordinator(DataUpdateCoordinator[SMNData]):
         self.last_error: str | None = None
         self.last_error_at: datetime | None = None
         self.consecutive_failures = 0
+        # Máxima y mínima de cada día, tal como las publicó el SMN. A la noche
+        # el SMN deja vacías las del día en curso; con esto se siguen mostrando.
+        self._day_temps: dict[str, dict[str, Any]] = {}
+
+    def _remember_day_temps(self, forecast: dict[str, Any]) -> dict[str, Any]:
+        """Guarda máx./mín. por día y completa las que el SMN dejó vacías."""
+        today = dt_util.now(ARG_TZ).date().isoformat()
+        forecast = copy.deepcopy(forecast)
+        for day in forecast.get("forecast") or []:
+            date = day.get("date")
+            if not date:
+                continue
+            saved = self._day_temps.setdefault(date, {})
+            for key in ("temp_max", "temp_min"):
+                if day.get(key) is not None:
+                    saved[key] = day[key]
+                elif key in saved:
+                    day[key] = saved[key]
+        # Solo hace falta recordar desde hoy en adelante.
+        self._day_temps = {d: v for d, v in self._day_temps.items() if d >= today}
+        return forecast
+
+    def _slow_due(self, part: str, now: datetime) -> bool:
+        if self.data is None:
+            return True
+        fetched = self.data.fetched_at.get(part)
+        if fetched is None or getattr(self.data, part) is None:
+            return True
+        return now - fetched >= SLOW_INTERVAL - _SLOW_MARGIN
 
     def _record_error(self, message: str) -> None:
         self.last_error = message
@@ -143,13 +192,16 @@ class SMNCoordinator(DataUpdateCoordinator[SMNData]):
 
         calls: dict[str, Any] = {
             "weather": client.weather(loc),
-            "forecast": client.forecast(loc),
             "alerts": client.alerts(loc),
             "short_term": client.short_term_warnings(loc),
         }
+        if self._slow_due("forecast", now):
+            calls["forecast"] = client.forecast(loc)
         if self.area_id is not None:
-            calls["heat"] = client.heat_alert(self.area_id)
-            calls["cold"] = client.cold_alert(self.area_id)
+            if self._slow_due("heat", now):
+                calls["heat"] = client.heat_alert(self.area_id)
+            if self._slow_due("cold", now):
+                calls["cold"] = client.cold_alert(self.area_id)
 
         values = await asyncio.gather(*calls.values(), return_exceptions=True)
         results = dict(zip(calls, values, strict=True))
@@ -160,6 +212,8 @@ class SMNCoordinator(DataUpdateCoordinator[SMNData]):
         for part in PARTS:
             value = results.get(part)
             if part in results and not isinstance(value, BaseException) and value is not None:
+                if part == "forecast":
+                    value = self._remember_day_temps(value)
                 setattr(data, part, value)
                 data.fetched_at[part] = now
             else:

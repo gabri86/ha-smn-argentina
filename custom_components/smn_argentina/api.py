@@ -67,6 +67,10 @@ class SMNTokenError(SMNError):
     """No se pudo obtener el token de la web del SMN."""
 
 
+class SMNNotFoundError(SMNError):
+    """El SMN respondió 404: no tiene ese dato."""
+
+
 def _token_expiry(token: str) -> float:
     """Devuelve el vencimiento (epoch) de un JWT, o +1 h si no se puede leer."""
     try:
@@ -160,6 +164,8 @@ class SMNClient:
                     if resp.status in (401, 403) and attempt == 0:
                         _LOGGER.debug("Token rechazado (HTTP %s), renovando", resp.status)
                         continue
+                    if resp.status == 404:
+                        raise SMNNotFoundError(f"HTTP 404 en {path}")
                     if resp.status >= 400:
                         raise SMNError(f"HTTP {resp.status} en {path}")
                     return await resp.json(content_type=None)
@@ -216,10 +222,19 @@ class SMNClient:
         """Avisos a corto plazo vigentes para la localidad."""
         return await self._get(f"/warning/shortterm/location/{location_id}")
 
+    async def _temperature_alert(self, kind: str, area_id: int) -> dict[str, Any]:
+        try:
+            return await self._get(f"/warning/{kind}/area/{area_id}")
+        except SMNNotFoundError:
+            # El SMN responde 404 cuando no tiene un aviso cargado para el
+            # área. Su web lo toma como "sin alerta" y no muestra nada; acá
+            # se hace lo mismo.
+            return {"area_id": area_id, "level": 1, "sin_aviso_vigente": True}
+
     async def heat_alert(self, area_id: int) -> dict[str, Any]:
         """Alerta por temperaturas extremas de calor para el área."""
-        return await self._get(f"/warning/heat/area/{area_id}")
+        return await self._temperature_alert("heat", area_id)
 
     async def cold_alert(self, area_id: int) -> dict[str, Any]:
         """Alerta por temperaturas extremas de frío para el área."""
-        return await self._get(f"/warning/cold/area/{area_id}")
+        return await self._temperature_alert("cold", area_id)

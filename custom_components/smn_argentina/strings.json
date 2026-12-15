@@ -195,5 +195,16 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SMN Argentina options",
+        "description": "How often current conditions, alerts and short-term warnings are fetched. The forecast and heat/cold alerts are fetched once an hour. The minimum is 15 minutes to avoid loading SMN's servers.",
+        "data": {
+          "scan_interval": "Update interval"
+        }
+      }
+    }
   }
 }

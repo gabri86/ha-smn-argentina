@@ -7,13 +7,22 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     TextSelector,
 )
 
@@ -23,8 +32,12 @@ from .const import (
     CONF_LOCATION_ID,
     CONF_LOCATION_NAME,
     CONF_PROVINCE,
+    CONF_SCAN_INTERVAL,
     DOMAIN,
+    MAX_SCAN_MINUTES,
+    MIN_SCAN_MINUTES,
 )
+from .coordinator import scan_minutes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,6 +56,12 @@ class SMNConfigFlow(ConfigFlow, domain=DOMAIN):
     """Elige una localidad por nombre o por la ubicación de Home Assistant."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> SMNOptionsFlow:
+        """Opciones: cada cuánto consultar al SMN."""
+        return SMNOptionsFlow()
 
     def __init__(self) -> None:
         self._results: dict[str, dict[str, Any]] = {}
@@ -122,4 +141,33 @@ class SMNConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_DEPARTMENT: loc.get("department"),
                 CONF_PROVINCE: loc.get("province"),
             },
+        )
+
+
+class SMNOptionsFlow(OptionsFlow):
+    """Permite elegir el intervalo de consulta (15 a 60 minutos)."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            minutes = int(user_input[CONF_SCAN_INTERVAL])
+            minutes = max(MIN_SCAN_MINUTES, min(MAX_SCAN_MINUTES, minutes))
+            return self.async_create_entry(data={CONF_SCAN_INTERVAL: minutes})
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SCAN_INTERVAL, default=scan_minutes(self.config_entry)
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_SCAN_MINUTES,
+                            max=MAX_SCAN_MINUTES,
+                            step=5,
+                            mode=NumberSelectorMode.SLIDER,
+                            unit_of_measurement="min",
+                        )
+                    )
+                }
+            ),
         )

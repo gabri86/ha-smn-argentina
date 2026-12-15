@@ -195,5 +195,16 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de SMN Argentina",
+        "description": "Cada cuánto se consultan el tiempo presente, las alertas y los avisos a corto plazo. El pronóstico y las alertas por calor y frío se consultan una vez por hora. El mínimo es de 15 minutos para no cargar los servidores del SMN.",
+        "data": {
+          "scan_interval": "Intervalo de consulta"
+        }
+      }
+    }
   }
 }
