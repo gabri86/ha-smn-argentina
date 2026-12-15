@@ -200,3 +200,87 @@ async def test_today_max_kept_at_night(hass: HomeAssistant, freezer) -> None:
     finally:
         for p in ps:
             p.stop()
+
+
+async def test_diagnostics(hass: HomeAssistant, freezer) -> None:
+    from custom_components.smn_argentina.diagnostics import async_get_config_entry_diagnostics
+
+    freezer.move_to(START)
+    fake = FakeSMN()
+    ps = fake.patches()
+    for p in ps:
+        p.start()
+    try:
+        entry = await _setup(hass, fake)
+        diag = await async_get_config_entry_diagnostics(hass, entry)
+    finally:
+        for p in ps:
+            p.stop()
+    import json
+    text = json.dumps(diag, default=str)
+    assert diag["entry"]["data"]["location_id"] == 9553
+    assert diag["coordinator"]["update_interval_min"] == 15
+    assert diag["freshness"]["is_fresh"] is True
+    assert diag["smn_responses"]["weather"]["temperature"] == 25.1
+    assert "eyJ" not in text and "JWT" not in text
+
+
+WARNING = {
+    "id": 5521,
+    "date": "2026-12-15T16:40:00-03:00",
+    "end_date": "2026-12-15T17:40:00-03:00",
+    "title": "Tormentas fuertes con granizo y ráfagas",
+    "zones": ["San Rafael", "General Alvear"],
+    "instructions": "Evitá salir. Asegurá objetos que el viento pueda arrastrar.",
+    "images": [{"url": "https://estaticos.smn.gob.ar/acp/5521.png"}],
+}
+
+
+async def test_short_term_event(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to(START)
+    fake = FakeSMN()
+    short_term = [dict(WARNING, id=1, title="Aviso que ya estaba")]
+
+    async def short(s, i):
+        return copy.deepcopy(short_term)
+
+    ps = fake.patches() + [patch(P + "short_term_warnings", short)]
+    for p in ps:
+        p.start()
+    events = []
+    try:
+        entry = await _setup(hass, fake)
+        ent = "event.smn_san_rafael_aviso_corto_plazo"
+        hass.bus.async_listen("state_changed", lambda e: events.append(e) if e.data["entity_id"] == ent else None)
+        # El aviso vigente al arrancar no se anuncia.
+        assert hass.states.get(ent).state == "unknown"
+
+        # Llega un aviso nuevo.
+        short_term.append(WARNING)
+        freezer.tick(timedelta(minutes=15))
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        st = hass.states.get(ent)
+        assert st.attributes["event_type"] == "nuevo_aviso"
+        assert st.attributes["titulo"] == "Tormentas fuertes con granizo y ráfagas"
+        assert st.attributes["zonas"] == ["San Rafael", "General Alvear"]
+        assert st.attributes["imagen"].endswith("5521.png")
+        n = len(events)
+        assert n == 1
+
+        # El mismo aviso en la consulta siguiente no se repite.
+        freezer.tick(timedelta(minutes=15))
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert len(events) == n
+        assert hass.states.get("sensor.smn_san_rafael_avisos_corto_plazo").state == "2"
+
+        # Dos avisos nuevos juntos: dos eventos.
+        short_term.extend([dict(WARNING, id=7), dict(WARNING, id=8)])
+        freezer.tick(timedelta(minutes=15))
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        assert len(events) == n + 2
+    finally:
+        for p in ps:
+            p.stop()

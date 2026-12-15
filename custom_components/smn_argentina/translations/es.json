@@ -194,6 +194,18 @@
           "off": "No"
         }
       }
+    },
+    "event": {
+      "aviso_corto_plazo": {
+        "name": "Aviso a corto plazo",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "nuevo_aviso": "Nuevo aviso"
+            }
+          }
+        }
+      }
     }
   },
   "options": {

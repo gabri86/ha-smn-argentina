@@ -97,6 +97,12 @@ class SMNClient:
         self._token_exp: float = 0
         self._lock = asyncio.Lock()
 
+    def token_seconds_left(self) -> int | None:
+        """Segundos hasta que vence el token (para el diagnóstico)."""
+        if not self._token:
+            return None
+        return int(self._token_exp - time.time())
+
     async def _refresh_token(self, force: bool = False) -> str:
         async with self._lock:
             if (

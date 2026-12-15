@@ -25,6 +25,9 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 
 A la noche el SMN deja de publicar la máxima y la mínima del día en curso. La integración recuerda las que publicó durante el día y las sigue mostrando hasta la medianoche (salvo que Home Assistant se haya reiniciado a la noche).
 
+**Avisos a corto plazo**
+- **Aviso a corto plazo** (`event.smn_<localidad>_aviso_corto_plazo`): registra un evento `nuevo_aviso` cada vez que el SMN emite un aviso a muy corto plazo para la localidad (tormentas fuertes, granizo o ráfagas detectadas por radar). El evento trae `titulo`, `zonas`, `emitido`, `vigente_hasta`, `instrucciones` e `imagen`. Los avisos que ya estaban vigentes cuando arranca Home Assistant no se vuelven a anunciar, para que un reinicio no repita notificaciones.
+
 **Diagnóstico**
 - **Datos actualizados** (`binary_sensor.smn_<localidad>_datos_actualizados`): `Sí` cuando la última observación tiene menos de 2 horas y el SMN responde; `No` en cualquier otro caso. Sus atributos dicen la hora y la antigüedad de la última observación, cuándo se emitió el pronóstico, cuántas consultas seguidas fallaron y el último error.
 
@@ -80,6 +83,7 @@ Los entity_id salen siempre en español, sin importar el idioma de tu Home Assis
 | Estado del tiempo | `sensor.smn_san_rafael_estado` |
 | Máxima / mínima / lluvia de hoy | `sensor.smn_san_rafael_maxima_hoy`, `sensor.smn_san_rafael_minima_hoy`, `sensor.smn_san_rafael_prob_lluvia_hoy` |
 | Diagnóstico | `binary_sensor.smn_san_rafael_datos_actualizados` |
+| Aviso a corto plazo (evento) | `event.smn_san_rafael_aviso_corto_plazo` |
 | Alertas | `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
 | Alerta por evento (deshabilitados) | `sensor.smn_san_rafael_alerta_viento_zonda`, `..._alerta_tormenta`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
 
@@ -102,11 +106,33 @@ actions:
       message: "El SMN emitió alerta {{ trigger.to_state.state }} para hoy."
 ```
 
+Aviso al celular con el texto de cada aviso a corto plazo nuevo:
+
+```yaml
+alias: Aviso a corto plazo del SMN
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.smn_san_rafael_aviso_corto_plazo
+    options:
+      event_type:
+        - nuevo_aviso
+actions:
+  - action: notify.notify
+    data:
+      title: "{{ trigger.to_state.attributes.titulo }}"
+      message: >-
+        {{ trigger.to_state.attributes.instrucciones }}
+        Zonas: {{ trigger.to_state.attributes.zonas | join(', ') }}.
+```
+
 ## Cómo funciona
 
 La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Hace pocos pedidos (tres cada 15 minutos y otros tres por hora, por localidad) para no cargar el servicio del SMN.
 
 ## Problemas
+
+Para reportar un problema, lo más útil es el diagnóstico: **Ajustes → Dispositivos y servicios → SMN Argentina → ⋮ → Descargar diagnóstico**. Trae la configuración, el estado de las consultas y las últimas respuestas del SMN, sin el token de acceso. Adjuntalo al issue.
 
 Si la integración no carga, activá el registro de depuración y abrí un issue con el log:
 
