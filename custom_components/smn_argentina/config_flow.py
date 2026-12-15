@@ -32,10 +32,14 @@ from .const import (
     CONF_LOCATION_ID,
     CONF_LOCATION_NAME,
     CONF_PROVINCE,
+    CONF_RADAR,
     CONF_SCAN_INTERVAL,
     DOMAIN,
     MAX_SCAN_MINUTES,
     MIN_SCAN_MINUTES,
+    RADAR_AUTO,
+    RADAR_MOSAIC,
+    RADARS,
 )
 from .coordinator import scan_minutes
 
@@ -151,7 +155,20 @@ class SMNOptionsFlow(OptionsFlow):
         if user_input is not None:
             minutes = int(user_input[CONF_SCAN_INTERVAL])
             minutes = max(MIN_SCAN_MINUTES, min(MAX_SCAN_MINUTES, minutes))
-            return self.async_create_entry(data={CONF_SCAN_INTERVAL: minutes})
+            return self.async_create_entry(
+                data={
+                    CONF_SCAN_INTERVAL: minutes,
+                    CONF_RADAR: user_input.get(CONF_RADAR, RADAR_AUTO),
+                }
+            )
+
+        radar_options = [
+            SelectOptionDict(value=RADAR_AUTO, label="El más cercano (automático)"),
+            SelectOptionDict(value=RADAR_MOSAIC, label="Mosaico de todo el país"),
+        ] + [
+            SelectOptionDict(value=key, label=name)
+            for key, (name, _lat, _lon) in sorted(RADARS.items(), key=lambda r: r[1][0])
+        ]
 
         return self.async_show_form(
             step_id="init",
@@ -167,7 +184,15 @@ class SMNOptionsFlow(OptionsFlow):
                             mode=NumberSelectorMode.SLIDER,
                             unit_of_measurement="min",
                         )
-                    )
+                    ),
+                    vol.Required(
+                        CONF_RADAR,
+                        default=self.config_entry.options.get(CONF_RADAR, RADAR_AUTO),
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=radar_options, mode=SelectSelectorMode.DROPDOWN
+                        )
+                    ),
                 }
             ),
         )

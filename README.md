@@ -20,13 +20,19 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 - Un sensor por tipo de evento (lluvia, viento, tormenta, nevada, niebla, viento Zonda, polvo, humo, ceniza volcánica). Vienen **deshabilitados**: activá los que te interesen.
 
 **Frecuencia de actualización**
-- Tiempo presente, alertas y avisos a corto plazo: cada **15 minutos** por defecto. Se puede cambiar entre 15 y 60 minutos desde **Ajustes → Dispositivos y servicios → SMN Argentina → Configurar**. El mínimo es de 15 minutos a propósito, para no cargar los servidores del SMN.
+- Tiempo presente, alertas y avisos a corto plazo: cada **15 minutos** por defecto. Se puede cambiar entre 15 y 60 minutos desde **Ajustes → Dispositivos y servicios → SMN Argentina → Configurar**, donde también se elige el radar. El mínimo es de 15 minutos a propósito, para no cargar los servidores del SMN.
 - Pronóstico y alertas por calor y frío: una vez por hora, porque el SMN los actualiza pocas veces por día.
 
 A la noche el SMN deja de publicar la máxima y la mínima del día en curso. La integración recuerda las que publicó durante el día y las sigue mostrando hasta la medianoche (salvo que Home Assistant se haya reiniciado a la noche).
 
 **Avisos a corto plazo**
 - **Aviso a corto plazo** (`event.smn_<localidad>_aviso_corto_plazo`): registra un evento `nuevo_aviso` cada vez que el SMN emite un aviso a muy corto plazo para la localidad (tormentas fuertes, granizo o ráfagas detectadas por radar). El evento trae `titulo`, `zonas`, `emitido`, `vigente_hasta`, `instrucciones` e `imagen`. Los avisos que ya estaban vigentes cuando arranca Home Assistant no se vuelven a anunciar, para que un reinicio no repita notificaciones.
+
+**Imágenes** (vienen deshabilitadas: activalas desde el dispositivo si las querés)
+- **Radar** (`image.smn_<localidad>_radar`): la última imagen del radar del SMN más cercano a la localidad, actualizada cada 10 minutos. Si ese radar no tiene imágenes, muestra el mosaico de todo el país. Desde **Configurar** podés elegir otro radar o el mosaico.
+- **Mapa de índice UV** (`image.smn_<localidad>_mapa_uv`): el mapa del pronóstico de índice UV de todo el país. El SMN no publica el índice UV como número por localidad, solo este mapa.
+
+Mientras estén deshabilitadas no hacen ninguna consulta.
 
 **Diagnóstico**
 - **Datos actualizados** (`binary_sensor.smn_<localidad>_datos_actualizados`): `Sí` cuando la última observación tiene menos de 2 horas y el SMN responde; `No` en cualquier otro caso. Sus atributos dicen la hora y la antigüedad de la última observación, cuándo se emitió el pronóstico, cuántas consultas seguidas fallaron y el último error.
@@ -84,6 +90,7 @@ Los entity_id salen siempre en español, sin importar el idioma de tu Home Assis
 | Máxima / mínima / lluvia de hoy | `sensor.smn_san_rafael_maxima_hoy`, `sensor.smn_san_rafael_minima_hoy`, `sensor.smn_san_rafael_prob_lluvia_hoy` |
 | Diagnóstico | `binary_sensor.smn_san_rafael_datos_actualizados` |
 | Aviso a corto plazo (evento) | `event.smn_san_rafael_aviso_corto_plazo` |
+| Imágenes (deshabilitadas) | `image.smn_san_rafael_radar`, `image.smn_san_rafael_mapa_uv` |
 | Alertas | `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
 | Alerta por evento (deshabilitados) | `sensor.smn_san_rafael_alerta_viento_zonda`, `..._alerta_tormenta`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
 

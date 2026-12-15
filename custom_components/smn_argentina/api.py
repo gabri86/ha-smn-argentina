@@ -179,6 +179,29 @@ class SMNClient:
                 raise SMNConnectionError(f"Error consultando {path}: {err}") from err
         raise SMNTokenError("El SMN rechazó el token recién obtenido")
 
+    # --- Imágenes ---------------------------------------------------------
+
+    async def radar_images(self, product: str) -> list[str]:
+        """Nombres de las últimas imágenes de un radar, la más nueva primero."""
+        data = await self._get(f"/images/radar/{product}")
+        return list((data or {}).get("list") or [])
+
+    async def download(self, url: str) -> tuple[bytes, str | None]:
+        """Descarga una imagen de estaticos.smn.gob.ar."""
+        headers = dict(_HEADERS_WEB)
+        headers["Accept"] = "image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5"
+        headers["Referer"] = WEB_URL
+        headers["Sec-Fetch-Dest"] = "image"
+        headers["Sec-Fetch-Mode"] = "no-cors"
+        headers["Sec-Fetch-Site"] = "same-site"
+        try:
+            async with self._session.get(url, headers=headers, timeout=_TIMEOUT) as resp:
+                if resp.status >= 400:
+                    raise SMNError(f"HTTP {resp.status} en {url}")
+                return await resp.read(), resp.headers.get("Content-Type")
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise SMNConnectionError(f"Error descargando {url}: {err}") from err
+
     # --- Localidades -----------------------------------------------------
 
     async def search_locations(self, name: str) -> list[dict[str, Any]]:

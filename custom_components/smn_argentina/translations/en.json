@@ -206,15 +206,24 @@
           }
         }
       }
+    },
+    "image": {
+      "radar": {
+        "name": "Radar"
+      },
+      "mapa_uv": {
+        "name": "UV index map"
+      }
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "SMN Argentina options",
-        "description": "How often current conditions, alerts and short-term warnings are fetched. The forecast and heat/cold alerts are fetched once an hour. The minimum is 15 minutes to avoid loading SMN's servers.",
+        "description": "How often current conditions, alerts and short-term warnings are fetched. The forecast and heat/cold alerts are fetched once an hour. The minimum is 15 minutes to avoid loading SMN's servers. The radar is only used if you enable the radar image entity.",
         "data": {
-          "scan_interval": "Update interval"
+          "scan_interval": "Update interval",
+          "radar": "Radar (for the radar image)"
         }
       }
     }

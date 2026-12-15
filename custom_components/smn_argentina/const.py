@@ -85,3 +85,22 @@ TEMPERATURE_ALERT_LEVELS: Final[dict[int, str]] = {
     3: "naranja",
     4: "roja",
 }
+
+# Imágenes (entidades deshabilitadas por defecto).
+IMAGES_URL: Final = "https://estaticos.smn.gob.ar"
+RADAR_PATH: Final = "/vmsr/radar/"
+UV_MAP_URL: Final = "https://estaticos.smn.gob.ar/ozono/final.png"
+CONF_RADAR: Final = "radar"
+RADAR_AUTO: Final = "auto"
+RADAR_MOSAIC: Final = "COMP_ARG"
+# Radares del SMN: producto, nombre y ubicación aproximada (solo se usa para
+# elegir el más cercano a la localidad; se puede cambiar en las opciones).
+RADARS: Final[dict[str, tuple[str, float, float]]] = {
+    "RMA1_240": ("Córdoba (Córdoba)", -31.44, -64.19),
+    "RMA2_240": ("Ezeiza (Buenos Aires)", -34.80, -58.53),
+    "RMA7_240": ("Neuquén (Neuquén)", -38.95, -68.06),
+    "RMA11_240": ("Termas de Río Hondo (Santiago del Estero)", -27.50, -64.86),
+    "RMA17_240": ("Alejandro Roca (Córdoba)", -33.35, -63.72),
+    "RMA19_240": ("Santa Rosa (Mendoza)", -33.25, -68.15),
+    "ANG_240": ("Anguil (La Pampa)", -36.54, -63.99),
+}
