@@ -50,10 +50,6 @@ class SMNDataFreshSensor(SMNEntity, BinarySensorEntity):
         )
 
     @property
-    def icon(self) -> str:
-        return "mdi:cloud-check-outline" if self.is_on else "mdi:cloud-alert-outline"
-
-    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         coordinator = self.coordinator
         data = coordinator.data

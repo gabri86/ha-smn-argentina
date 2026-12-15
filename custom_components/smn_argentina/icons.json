@@ -1,0 +1,108 @@
+{
+  "entity": {
+    "sensor": {
+      "estado": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "sensacion_termica": {
+        "default": "mdi:thermometer-lines"
+      },
+      "maxima_hoy": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "minima_hoy": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "prob_lluvia_hoy": {
+        "default": "mdi:weather-rainy"
+      },
+      "direccion_viento": {
+        "default": "mdi:compass-outline"
+      },
+      "avisos_corto_plazo": {
+        "default": "mdi:alert-decagram-outline",
+        "range": {
+          "0": "mdi:check-decagram-outline",
+          "1": "mdi:alert-decagram"
+        }
+      },
+      "alerta_hoy": {
+        "default": "mdi:alert-outline",
+        "state": {
+          "sin_alerta": "mdi:shield-check-outline",
+          "advertencia": "mdi:alert-circle-outline",
+          "amarilla": "mdi:alert-outline",
+          "naranja": "mdi:alert",
+          "roja": "mdi:alert-octagon"
+        }
+      },
+      "alerta_calor": {
+        "default": "mdi:thermometer-high",
+        "state": {
+          "sin_alerta": "mdi:thermometer-high",
+          "amarilla": "mdi:alert-outline",
+          "naranja": "mdi:alert",
+          "roja": "mdi:alert-octagon"
+        }
+      },
+      "alerta_frio": {
+        "default": "mdi:snowflake-thermometer",
+        "state": {
+          "sin_alerta": "mdi:snowflake-thermometer",
+          "amarilla": "mdi:alert-outline",
+          "naranja": "mdi:alert",
+          "roja": "mdi:alert-octagon"
+        }
+      },
+      "alerta_lluvia": {
+        "default": "mdi:weather-pouring"
+      },
+      "alerta_viento": {
+        "default": "mdi:weather-windy"
+      },
+      "alerta_niebla": {
+        "default": "mdi:weather-fog"
+      },
+      "alerta_tormenta": {
+        "default": "mdi:weather-lightning-rainy"
+      },
+      "alerta_nevada": {
+        "default": "mdi:weather-snowy-heavy"
+      },
+      "alerta_ceniza_volcanica": {
+        "default": "mdi:volcano-outline"
+      },
+      "alerta_polvo": {
+        "default": "mdi:weather-dust"
+      },
+      "alerta_viento_zonda": {
+        "default": "mdi:weather-windy-variant"
+      },
+      "alerta_humo": {
+        "default": "mdi:smoke"
+      }
+    },
+    "binary_sensor": {
+      "datos_actualizados": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "on": "mdi:cloud-check-outline",
+          "off": "mdi:cloud-alert-outline"
+        }
+      }
+    },
+    "event": {
+      "aviso_corto_plazo": {
+        "default": "mdi:weather-lightning-rainy"
+      }
+    },
+    "image": {
+      "radar": {
+        "default": "mdi:radar"
+      },
+      "mapa_uv": {
+        "default": "mdi:sun-wireless-outline"
+      }
+    }
+  }
+}
