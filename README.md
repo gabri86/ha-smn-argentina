@@ -4,6 +4,8 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 
 > No está afiliada al SMN. Usa los mismos datos que muestra la web [smn.gob.ar](https://www.smn.gob.ar/). El SMN no publica una API documentada, así que si cambia su web la integración puede dejar de funcionar hasta que se actualice.
 
+![Tarjetas de clima con el pronóstico del SMN para San Rafael, Mendoza](https://raw.githubusercontent.com/gabri86/ha-smn-argentina/main/docs/capturas/tarjetas.png)
+
 ## Qué incluye
 
 **Entidad de clima** (`weather.smn_<localidad>`)
@@ -51,6 +53,8 @@ Las alertas son las primeras en ocultarse a propósito: un "sin alerta" viejo pu
 
 Si querés un respaldo con otra fuente, podés agregar la integración Open-Meteo de Home Assistant y usar el sensor **Datos actualizados** para elegir entre una y otra en tus automatizaciones o tarjetas.
 
+<img src="https://raw.githubusercontent.com/gabri86/ha-smn-argentina/main/docs/capturas/dispositivo.png" alt="Página del dispositivo con los sensores, el evento de avisos y el diagnóstico" width="360">
+
 ## Instalación
 
 ### Con el Marketplace (Home Assistant 2026.11 o posterior)
@@ -75,6 +79,13 @@ Si querés un respaldo con otra fuente, podés agregar la integración Open-Mete
 3. Si hay varias localidades con ese nombre, elegí la tuya de la lista.
 
 Podés agregar la integración varias veces para seguir varias localidades.
+
+
+<img src="https://raw.githubusercontent.com/gabri86/ha-smn-argentina/main/docs/capturas/agregar-localidad.png" alt="Agregar la integración escribiendo una localidad" width="380"> <img src="https://raw.githubusercontent.com/gabri86/ha-smn-argentina/main/docs/capturas/elegir-localidad.png" alt="Elegir entre varias localidades con el mismo nombre" width="380">
+
+Para cambiar el intervalo de consulta o el radar: **Ajustes → Dispositivos y servicios → SMN Argentina → Configurar**.
+
+<img src="https://raw.githubusercontent.com/gabri86/ha-smn-argentina/main/docs/capturas/opciones.png" alt="Opciones: intervalo de consulta y radar" width="380">
 
 ## Ejemplo de automatización
 
