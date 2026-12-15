@@ -58,7 +58,7 @@ async def _with_images(hass, fake, lists, options=None):
     return entry, calls, ps
 
 
-async def test_radar_nearest_and_uv(hass: HomeAssistant, hass_client, freezer) -> None:
+async def test_radar_nearest_and_uv(hass: HomeAssistant, freezer) -> None:
     freezer.move_to(START)
     lists = {"RMA19_240": ["RMA19_240_ZH_CMAX_20261215_123853Z.png", "RMA19_240_ZH_CMAX_20261215_122853Z.png"]}
     entry, calls, ps = await _with_images(hass, FakeSMN(), lists)
@@ -68,10 +68,11 @@ async def test_radar_nearest_and_uv(hass: HomeAssistant, hass_client, freezer) -
         assert st.attributes["radar"] == "Santa Rosa (Mendoza)"
         assert calls.count("RMA19_240") == 1
         assert hass.states.get(UV).state != "unavailable"
-        client = await hass_client()
-        resp = await client.get(f"/api/image_proxy/{RADAR}")
-        assert resp.status == 200
-        assert b"RMA19_240_ZH_CMAX_20261215_123853Z.png" in await resp.read()
+        from homeassistant.components.image import async_get_image
+
+        image = await async_get_image(hass, RADAR)
+        assert image.content_type == "image/png"
+        assert b"RMA19_240_ZH_CMAX_20261215_123853Z.png" in image.content
     finally:
         for p in ps:
             p.stop()
