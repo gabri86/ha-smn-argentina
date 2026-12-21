@@ -98,6 +98,12 @@ class SMNWeather(SMNEntity, WeatherEntity):
     def native_visibility(self) -> float | None:
         return self._current.get("visibility")
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Texto del SMN, que puede incluir polvo, humo o ceniza."""
+        desc = (self._current.get("weather") or {}).get("description")
+        return {"descripcion_smn": desc} if desc else None
+
     async def async_forecast_daily(self) -> list[Forecast] | None:
         data = self.coordinator.data
         if data is None or not data.forecast_usable():

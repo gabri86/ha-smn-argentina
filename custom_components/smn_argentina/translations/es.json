@@ -184,6 +184,9 @@
           "naranja": "Naranja",
           "roja": "Roja"
         }
+      },
+      "resumen_alertas": {
+        "name": "Resumen de alertas"
       }
     },
     "binary_sensor": {

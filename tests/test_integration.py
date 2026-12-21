@@ -101,6 +101,11 @@ async def test_full_setup(hass: HomeAssistant, freezer) -> None:
         assert alert.state == "amarilla"
         assert hass.states.get("sensor.smn_san_rafael_alerta_frio").state == "amarilla"
         assert hass.states.get("sensor.smn_san_rafael_maxima_hoy").state == "29"
+        assert hass.states.get("sensor.smn_san_rafael_resumen_alertas").state.startswith("Amarilla por viento Zonda")
+        # La alerta de tormentas viene activada; las demás no.
+        assert hass.states.get("sensor.smn_san_rafael_alerta_tormenta") is not None
+        assert hass.states.get("sensor.smn_san_rafael_alerta_viento_zonda") is None
+        assert hass.states.get("weather.smn_san_rafael").attributes["descripcion_smn"] == "Despejado"
 
         assert await hass.config_entries.async_unload(entry.entry_id)
     finally:

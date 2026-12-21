@@ -27,7 +27,6 @@ SNOWY_RAINY = "snowy-rainy"
 HAIL = "hail"
 FOG = "fog"
 WINDY = "windy"
-EXCEPTIONAL = "exceptional"
 
 
 def _normalize(text: str) -> str:
@@ -36,7 +35,13 @@ def _normalize(text: str) -> str:
 
 
 def condition_from_description(description: str | None, is_day: bool = True) -> str | None:
-    """Traduce la descripción del SMN ("Algo nublado", "Tormentas aisladas"...)."""
+    """Traduce la descripción del SMN ("Algo nublado", "Tormentas aisladas"...).
+
+    Home Assistant solo acepta una lista fija de condiciones, sin polvo, humo
+    ni ceniza. Nunca se usa "exceptional": si la descripción dice cómo está el
+    cielo ("Nublado con polvo en suspensión") se muestra el cielo, y el texto
+    completo del SMN queda en el sensor "Estado del tiempo".
+    """
     if not description:
         return None
     d = _normalize(description)
@@ -48,18 +53,36 @@ def condition_from_description(description: str | None, is_day: bool = True) -> 
         return SNOWY_RAINY if ("lluvia" in d or "aguanieve" in d) else SNOWY
     if "lluvia" in d or "llovizna" in d or "chaparron" in d or "precipitac" in d:
         return POURING if ("fuerte" in d or "intens" in d) else RAINY
-    if "niebla" in d or "neblina" in d or "bruma" in d:
+    if "niebla" in d or "neblina" in d:
         return FOG
-    if "humo" in d or "polvo" in d or "ceniza" in d:
-        return EXCEPTIONAL
-    if "viento" in d or "ventoso" in d:
-        return WINDY
+    # Estado del cielo, aunque venga acompañado de polvo, humo o bruma.
     if "despejado" in d or "soleado" in d or "sin nubosidad" in d:
         return SUNNY if is_day else CLEAR_NIGHT
     if "algo nublado" in d or "parcialmente" in d or "poco nublado" in d:
         return PARTLY
     if "nublado" in d or "cubierto" in d or "nubosidad" in d:
         return CLOUDY
+    # Sin datos del cielo: lo más parecido que tiene Home Assistant.
+    if "polvo" in d or "viento" in d or "ventoso" in d:
+        return WINDY
+    if "humo" in d or "ceniza" in d or "bruma" in d:
+        return FOG
+    return None
+
+
+def phenomenon_icon(description: str | None) -> str | None:
+    """Ícono para fenómenos que la tarjeta del clima no puede mostrar."""
+    if not description:
+        return None
+    d = _normalize(description)
+    if "ceniza" in d:
+        return "mdi:volcano-outline"
+    if "humo" in d:
+        return "mdi:smoke"
+    if "polvo" in d:
+        return "mdi:weather-dust"
+    if "bruma" in d:
+        return "mdi:weather-hazy"
     return None
 
 
@@ -208,3 +231,72 @@ def event_level(warning: dict[str, Any] | None, event_id: int) -> int:
         if event.get("id") == event_id:
             return event.get("max_level") or 1
     return 1
+
+
+_EVENT_NAMES = {
+    "lluvia": "lluvias",
+    "viento": "viento",
+    "niebla": "niebla",
+    "tormenta": "tormentas",
+    "nevada": "nevadas",
+    "altas_temperaturas": "altas temperaturas",
+    "bajas_temperaturas": "bajas temperaturas",
+    "ceniza_volcanica": "ceniza volcánica",
+    "polvo": "polvo",
+    "viento_zonda": "viento Zonda",
+    "humo": "humo",
+}
+_LEVEL_NAMES = {2: "advertencia", 3: "amarilla", 4: "naranja", 5: "roja"}
+_PERIOD_NAMES = {
+    "early_morning": "la madrugada",
+    "morning": "la mañana",
+    "afternoon": "la tarde",
+    "night": "la noche",
+}
+
+
+def _join(items: list[str]) -> str:
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def _when(periods: list[str]) -> str:
+    if set(periods) == set(_PERIOD_NAMES):
+        return "todo el día"
+    ordered = [p for p in _PERIOD_NAMES if p in periods]
+    return "a " + _join([_PERIOD_NAMES[p] for p in ordered])
+
+
+def alert_summary(warning: dict[str, Any] | None) -> str:
+    """Texto legible de las alertas de un día.
+
+    Ejemplo: "Naranja por tormentas a la noche; amarilla por viento Zonda a la tarde".
+    """
+    parts: list[str] = []
+    events = sorted(
+        (warning or {}).get("events") or [],
+        key=lambda e: -(e.get("max_level") or 1),
+    )
+    for event in events:
+        if (event.get("max_level") or 1) <= 1:
+            continue
+        name = _EVENT_NAMES.get(ALERT_EVENTS.get(event.get("id"), ""), "otro fenómeno")
+        by_level: dict[int, list[str]] = {}
+        for period, level in (event.get("levels") or {}).items():
+            if level and level > 1 and period in _PERIOD_NAMES:
+                by_level.setdefault(level, []).append(period)
+        if not by_level:
+            level = event.get("max_level")
+            parts.append(f"{_LEVEL_NAMES.get(level, 'alerta')} por {name}")
+            continue
+        chunks = []
+        for i, level in enumerate(sorted(by_level, reverse=True)):
+            label = _LEVEL_NAMES.get(level, "alerta")
+            text = f"{label} por {name} {_when(by_level[level])}" if i == 0 else f"{label} {_when(by_level[level])}"
+            chunks.append(text)
+        parts.append(", ".join(chunks))
+    if not parts:
+        return "Sin alertas"
+    text = "; ".join(parts)
+    return text[0].upper() + text[1:]

@@ -13,13 +13,18 @@ Integración no oficial que trae a Home Assistant el tiempo presente, el pronós
 - Pronóstico diario (máxima, mínima, condición, probabilidad de lluvia).
 - Pronóstico por franjas de 6 horas (madrugada, mañana, tarde y noche), que aparece como pronóstico "por hora".
 
+**Polvo, humo y ceniza**
+
+La tarjeta del clima de Home Assistant solo acepta una lista fija de condiciones, que no incluye polvo, humo ni ceniza. Cuando el SMN informa, por ejemplo, *"Mayormente nublado con polvo en suspensión"*, la tarjeta muestra el estado del cielo (*Nublado*) y el texto completo del SMN aparece en el sensor **Estado del tiempo**, con un ícono de polvo, humo o ceniza según corresponda, y en los detalles de la entidad de clima (`descripcion_smn`). Si el SMN informa solo polvo, la tarjeta muestra *Ventoso*; si informa solo humo o ceniza, *Niebla*.
+
 **Sensores**
 - Temperatura, sensación térmica, humedad, presión, velocidad y dirección del viento, visibilidad, estado del tiempo y hora de la observación.
 - Máxima y mínima de hoy, probabilidad de lluvia de hoy.
+- **Resumen de alertas**: las alertas de hoy en texto, por ejemplo *"Naranja por tormentas a la noche, amarilla a la tarde"*, o *"Sin alertas"*. Sus atributos traen el resumen de los próximos días.
 - **Alerta hoy**: el nivel más alto del día (`sin_alerta`, `advertencia`, `amarilla`, `naranja`, `roja`). Los atributos traen los eventos de hoy y de los próximos días, con el nivel por franja.
 - **Alerta por calor extremo** y **por frío extremo** (`sin_alerta`, `amarilla`, `naranja`, `roja`).
 - **Avisos a corto plazo**: cantidad de avisos vigentes, con el detalle en los atributos.
-- Un sensor por tipo de evento (lluvia, viento, tormenta, nevada, niebla, viento Zonda, polvo, humo, ceniza volcánica). Vienen **deshabilitados**: activá los que te interesen.
+- Un sensor por tipo de evento (lluvia, viento, tormenta, nevada, niebla, viento Zonda, polvo, humo, ceniza volcánica). El de **tormentas** viene activado; los demás vienen **deshabilitados**: activá los que te interesen.
 
 **Frecuencia de actualización**
 - Tiempo presente, alertas y avisos a corto plazo: cada **15 minutos** por defecto. Se puede cambiar entre 15 y 60 minutos desde **Ajustes → Dispositivos y servicios → SMN Argentina → Configurar**, donde también se elige el radar. El mínimo es de 15 minutos a propósito, para no cargar los servidores del SMN.
@@ -102,8 +107,8 @@ Los entity_id salen siempre en español, sin importar el idioma de tu Home Assis
 | Diagnóstico | `binary_sensor.smn_san_rafael_datos_actualizados` |
 | Aviso a corto plazo (evento) | `event.smn_san_rafael_aviso_corto_plazo` |
 | Imágenes (deshabilitadas) | `image.smn_san_rafael_radar`, `image.smn_san_rafael_mapa_uv` |
-| Alertas | `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
-| Alerta por evento (deshabilitados) | `sensor.smn_san_rafael_alerta_viento_zonda`, `..._alerta_tormenta`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
+| Alertas | `sensor.smn_san_rafael_resumen_alertas`, `sensor.smn_san_rafael_alerta_hoy`, `sensor.smn_san_rafael_alerta_calor`, `sensor.smn_san_rafael_alerta_frio`, `sensor.smn_san_rafael_avisos_corto_plazo` |
+| Alerta por evento (tormenta activada, el resto deshabilitadas) | `sensor.smn_san_rafael_alerta_tormenta`, `..._alerta_viento_zonda`, `..._alerta_lluvia`, `..._alerta_viento`, `..._alerta_nevada`, `..._alerta_niebla`, `..._alerta_polvo`, `..._alerta_humo`, `..._alerta_ceniza_volcanica` |
 
 Si agregás dos localidades con el mismo nombre (por ejemplo San Rafael de Mendoza y de Córdoba), la segunda lleva `_2` al final.
 

@@ -35,9 +35,11 @@ from .coordinator import SMNConfigEntry, SMNCoordinator, SMNData
 from .entity import SMNEntity
 from .parsing import (
     ARG_TZ,
+    alert_summary,
     alerts_for_day,
     describe_alert_events,
     event_level,
+    phenomenon_icon,
     today_forecast,
 )
 
@@ -50,6 +52,8 @@ class SMNSensorDescription(SensorEntityDescription):
     attrs_fn: Callable[[SMNData], dict[str, Any] | None] | None = None
     # Qué datos usa: decide si el sensor está disponible según su antigüedad.
     kind: str = "current"
+    # Ícono que depende del valor (por ejemplo, polvo o humo).
+    icon_fn: Callable[[SMNData], str | None] | None = None
 
 
 _USABLE: dict[str, Callable[[SMNData], bool]] = {
@@ -141,7 +145,8 @@ def _event_sensor(event_id: int) -> SMNSensorDescription:
         translation_key=f"alerta_{key}",
         device_class=SensorDeviceClass.ENUM,
         options=list(ALERT_LEVELS.values()),
-        entity_registry_enabled_default=False,
+        # La de tormentas sirve en casi todo el país: viene activada.
+        entity_registry_enabled_default=(event_id == 41),
         value_fn=value,
         attrs_fn=attrs,
     )
@@ -212,6 +217,7 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
         key="condition",
         translation_key="estado",
         value_fn=lambda d: (_w(d).get("weather") or {}).get("description"),
+        icon_fn=lambda d: phenomenon_icon((_w(d).get("weather") or {}).get("description")),
     ),
     SMNSensorDescription(
         key="observation_time",
@@ -255,6 +261,15 @@ SENSORS: tuple[SMNSensorDescription, ...] = (
         options=list(ALERT_LEVELS.values()),
         value_fn=_alert_today,
         attrs_fn=_alert_attrs,
+    ),
+    SMNSensorDescription(
+        key="alert_summary",
+        kind="alerts",
+        translation_key="resumen_alertas",
+        value_fn=lambda d: alert_summary(alerts_for_day(d.alerts)) if d.alerts is not None else None,
+        attrs_fn=lambda d: {
+            w.get("date"): alert_summary(w) for w in (d.alerts or {}).get("warnings") or []
+        },
     ),
     SMNSensorDescription(
         key="heat_alert",
@@ -318,6 +333,12 @@ class SMNSensor(SMNEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def icon(self) -> str | None:
+        if self.entity_description.icon_fn is None or self.coordinator.data is None:
+            return None
+        return self.entity_description.icon_fn(self.coordinator.data)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

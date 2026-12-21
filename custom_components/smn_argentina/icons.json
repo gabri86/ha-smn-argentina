@@ -80,6 +80,9 @@
       },
       "alerta_humo": {
         "default": "mdi:smoke"
+      },
+      "resumen_alertas": {
+        "default": "mdi:message-alert-outline"
       }
     },
     "binary_sensor": {

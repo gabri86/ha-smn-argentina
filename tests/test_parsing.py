@@ -28,6 +28,16 @@ def test_conditions():
     assert c("Nevadas") == "snowy"
     assert c("Neblina") == "fog"
     assert c("Cosa rara") is None
+    # Nunca "exceptional": manda el cielo; si no hay cielo, lo más parecido.
+    assert c("Mayormente nublado con polvo en suspensión") == "cloudy"
+    assert c("Despejado con humo", False) == "clear-night"
+    assert c("Algo nublado con bruma") == "partlycloudy"
+    assert c("Polvo en suspensión") == "windy"
+    assert c("Humo") == "fog"
+    assert c("Ceniza volcánica") == "fog"
+    assert parsing.phenomenon_icon("Mayormente nublado con polvo en suspensión") == "mdi:weather-dust"
+    assert parsing.phenomenon_icon("Despejado con humo") == "mdi:smoke"
+    assert parsing.phenomenon_icon("Despejado") is None
     assert c(None) is None
 
 
@@ -74,3 +84,21 @@ def test_token_extraction():
     assert extract_token(html) == tok
     assert extract_token("<html>sin token</html>") is None
     assert _token_expiry(tok) == 1797290103
+
+
+def test_alert_summary():
+    s = parsing.alert_summary
+    assert s(None) == "Sin alertas"
+    assert s(parsing.alerts_for_day(ALERTS, "2026-12-14")) == "Sin alertas"
+    # Zonda: amarilla a la tarde, advertencia a la mañana.
+    assert s(parsing.alerts_for_day(ALERTS, "2026-12-15")) == (
+        "Amarilla por viento Zonda a la tarde, advertencia a la mañana"
+    )
+    day = {"events": [
+        {"id": 41, "max_level": 4, "levels": {"morning": 1, "afternoon": 3, "night": 4}},
+        {"id": 39, "max_level": 3, "levels": {"early_morning": 3, "morning": 3, "afternoon": 3, "night": 3}},
+    ]}
+    assert s(day) == (
+        "Naranja por tormentas a la noche, amarilla a la tarde; "
+        "amarilla por viento todo el día"
+    )
