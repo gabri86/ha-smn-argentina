@@ -35,12 +35,23 @@ def warning_key(warning: dict[str, Any]) -> str:
     return f"{warning.get('date')}|{warning.get('title')}|{zones}"
 
 
+def tidy_title(title: str | None) -> str | None:
+    """"TORMENTAS FUERTES CON RAFAGAS. " -> "Tormentas fuertes con rafagas"."""
+    if not title:
+        return title
+    text = " ".join(title.split()).rstrip(". ")
+    letters = [c for c in text if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8:
+        text = text.lower()
+    return text[:1].upper() + text[1:]
+
+
 def warning_attributes(warning: dict[str, Any]) -> dict[str, Any]:
     """Datos del aviso, con nombres en español, para el evento."""
     images = [i.get("url") for i in warning.get("images") or [] if i and i.get("url")]
     return {
         "aviso_id": warning_key(warning),
-        "titulo": warning.get("title"),
+        "titulo": tidy_title(warning.get("title")),
         "zonas": list(warning.get("zones") or []),
         "emitido": warning.get("date"),
         "vigente_hasta": warning.get("end_date"),

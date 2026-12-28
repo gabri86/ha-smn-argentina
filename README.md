@@ -151,7 +151,7 @@ actions:
 
 ## Cómo funciona
 
-La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Hace pocos pedidos (tres cada 15 minutos y otros tres por hora, por localidad) para no cargar el servicio del SMN.
+La web del SMN incluye en su página de inicio un token de acceso de corta duración (alrededor de una hora) que usa para consultar `ws1.smn.gob.ar`. La integración descarga esa página, toma el token, lo reutiliza mientras está vigente y lo renueva solo. Intenta renovarlo cuando le quedan 30 minutos: si Cloudflare frena ese pedido, sigue usando el token vigente y vuelve a probar recién a los 10 minutos, sin insistir. Hace pocos pedidos (tres cada 15 minutos y otros tres por hora, por localidad) para no cargar el servicio del SMN.
 
 ## Problemas
 

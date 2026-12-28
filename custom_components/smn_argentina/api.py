@@ -26,7 +26,15 @@ _TOKEN_RE = re.compile(
     r"localStorage\.setItem\(\s*['\"]token['\"]\s*,\s*['\"]([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)['\"]"
 )
 _TIMEOUT = aiohttp.ClientTimeout(total=30)
-_TOKEN_MARGIN = 300  # segundos antes del vencimiento en que se renueva
+# El token dura una hora. Se intenta renovar cuando le quedan menos de 30
+# minutos: así, si Cloudflare frena un intento, hay otros antes de que venza,
+# y mientras tanto se sigue usando el que está vigente.
+_RENEW_BEFORE = 1800
+# Margen para no usar un token a punto de vencer.
+_EXPIRY_SAFETY = 60
+# Después de un intento fallido (por ejemplo, un desafío de Cloudflare) no se
+# vuelve a pedir la página hasta pasados 10 minutos.
+_RETRY_AFTER = 600
 _USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
@@ -95,6 +103,8 @@ class SMNClient:
         self._session = session
         self._token: str | None = None
         self._token_exp: float = 0
+        self._retry_at: float = 0
+        self._last_failure: SMNError | None = None
         self._lock = asyncio.Lock()
 
     def token_seconds_left(self) -> int | None:
@@ -103,53 +113,85 @@ class SMNClient:
             return None
         return int(self._token_exp - time.time())
 
+    def _token_valid(self, now: float) -> bool:
+        return bool(self._token) and self._token_exp - now > _EXPIRY_SAFETY
+
     async def _refresh_token(self, force: bool = False) -> str:
+        """Devuelve un token válido, renovándolo con tiempo y sin insistir.
+
+        force=True: el SMN rechazó el token actual, hace falta uno nuevo.
+        """
         async with self._lock:
-            if (
-                not force
-                and self._token
-                and self._token_exp - time.time() > _TOKEN_MARGIN
-            ):
-                return self._token
-            problems: list[str] = []
-            token: str | None = None
-            for url in _WEB_URLS:
-                _LOGGER.debug("Obteniendo un token nuevo de %s", url)
-                try:
-                    async with self._session.get(
-                        url, headers=_HEADERS_WEB, timeout=_TIMEOUT
-                    ) as resp:
-                        html = await resp.text(errors="replace")
-                        status = resp.status
-                        server = resp.headers.get("Server", "?")
-                        mitigated = resp.headers.get("cf-mitigated")
-                        ray = resp.headers.get("cf-ray")
-                except (aiohttp.ClientError, TimeoutError) as err:
-                    problems.append(f"{url}: error de conexión ({err!r})")
-                    continue
-                token = extract_token(html)
-                if token:
-                    break
-                title_match = _TITLE_RE.search(html)
-                title = title_match.group(1).strip()[:80] if title_match else "-"
-                detail = (
-                    f"{url}: HTTP {status}, server={server}, título={title!r}, "
-                    f"{len(html)} bytes"
-                )
-                if mitigated:
-                    detail += f", cf-mitigated={mitigated}"
-                if ray:
-                    detail += f", cf-ray={ray}"
-                problems.append(detail)
-            if token is None:
-                summary = " | ".join(problems)
-                _LOGGER.warning("No se pudo obtener el token del SMN: %s", summary)
-                if all("error de conexión" in p for p in problems):
-                    raise SMNConnectionError(summary)
-                raise SMNTokenError(summary)
+            now = time.time()
+            if force:
+                self._token = None
+            valid = self._token_valid(now)
+            if valid and self._token_exp - now > _RENEW_BEFORE:
+                return self._token  # type: ignore[return-value]
+
+            if now < self._retry_at:
+                # Hubo un intento fallido hace poco: no se insiste.
+                if valid:
+                    return self._token  # type: ignore[return-value]
+                raise self._last_failure or SMNTokenError("Esperando para reintentar")
+
+            try:
+                token = await self._fetch_token()
+            except SMNError as err:
+                self._retry_at = now + _RETRY_AFTER
+                self._last_failure = err
+                if valid:
+                    _LOGGER.info(
+                        "No se pudo renovar el token (%s); se sigue usando el actual, "
+                        "que vence en %d minutos",
+                        err,
+                        int((self._token_exp - now) // 60),
+                    )
+                    return self._token  # type: ignore[return-value]
+                raise
+
+            self._retry_at = 0
+            self._last_failure = None
             self._token = token
             self._token_exp = _token_expiry(token)
             return token
+
+    async def _fetch_token(self) -> str:
+        """Descarga la página del SMN y saca el token (como mucho 2 pedidos)."""
+        problems: list[str] = []
+        for url in _WEB_URLS:
+            _LOGGER.debug("Obteniendo un token nuevo de %s", url)
+            try:
+                async with self._session.get(
+                    url, headers=_HEADERS_WEB, timeout=_TIMEOUT
+                ) as resp:
+                    html = await resp.text(errors="replace")
+                    status = resp.status
+                    server = resp.headers.get("Server", "?")
+                    mitigated = resp.headers.get("cf-mitigated")
+                    ray = resp.headers.get("cf-ray")
+            except (aiohttp.ClientError, TimeoutError) as err:
+                problems.append(f"{url}: error de conexión ({err!r})")
+                continue
+            token = extract_token(html)
+            if token:
+                return token
+            title_match = _TITLE_RE.search(html)
+            title = title_match.group(1).strip()[:80] if title_match else "-"
+            detail = (
+                f"{url}: HTTP {status}, server={server}, título={title!r}, "
+                f"{len(html)} bytes"
+            )
+            if mitigated:
+                detail += f", cf-mitigated={mitigated}"
+            if ray:
+                detail += f", cf-ray={ray}"
+            problems.append(detail)
+        summary = " | ".join(problems)
+        _LOGGER.warning("No se pudo obtener el token del SMN: %s", summary)
+        if all("error de conexión" in p for p in problems):
+            raise SMNConnectionError(summary)
+        raise SMNTokenError(summary)
 
     async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         for attempt in range(2):
